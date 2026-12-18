@@ -140,7 +140,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--dataset-dir",
         type=str,
-        default="data/03-09-26/organic-generations-dataset",
+        default="data/18-12-26/organic-generations-dataset",
         help="Directory containing the dataset with samples and clusters",
     )
     return parser.parse_args()

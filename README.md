@@ -10,6 +10,12 @@ See the [paper](https://arxiv.org/pdf/2602.14594) for more details.
 
 ## News
 
+- **2026-12-18**: Fourth WDQL release (`18-12-26`) with additional DeepSeek
+  V4.1 Flash and Qwen3.8 Flash Next generations, which also rerun the failed
+  queries of the earlier runs. Now 852,534 of the 859,305 deduplicated query
+  log entries have generated questions. The new release grows WDQL from 433,668
+  to 786,748 samples (train/val/test 629,048 / 79,276 / 78,424) and WDQL
+  one-per-cluster from 226,376 to 411,650.
 - **2026-09-03**: Third WDQL release (`03-09-26`) with additional Qwen3.5 397B,
   Qwen3.6 27B and Qwen3.6 35B A3B generations on top of the previous Qwen3-Next
   80B A3B and Qwen3.5 27B ones. The new release grows WDQL from 335,450 to
@@ -51,9 +57,9 @@ Each line in these files is a JSON object with the following structure:
 }
 ```
 
-> Note: If you want to use WDQL for something else than KGQA, you can just
-> concatenate all JSONL files after downloading and extracting `wdql.tar.gz` or
-> `wdql-one-per-cluster.tar.gz` to get a single file with all question-SPARQL pairs.
+> Note: To use WDQL for anything other than KGQA, concatenate the JSONL files
+> of `wdql.tar.gz` or `wdql-one-per-cluster.tar.gz` to get a single file with
+> all question-SPARQL pairs.
 
 > Note: Initially SPARQL queries were generated without PREFIX
 > declarations. Affected queries were fixed post-hoc with this
@@ -78,17 +84,61 @@ Per-release files live under a dated subdirectory (e.g. `21-04-26/`). The
 - `latest/organic-generations.tar.gz`: Generated question-SPARQL samples with GRASP, one JSON file with the full agent trace per query log entry
 - `latest/organic-generations-dataset.tar.gz`: Processed GRASP samples with question embeddings and clusters
 
-> Note: Older releases name these two archives after the models they were
-> generated with, e.g. `organic-qwen3-next-80b-a3b-and-qwen35-27b.tar.gz` for
-> `21-04-26` and `organic-qwen3-next-80b-a3b.tar.gz` for `02-02-26`. Since
-> `03-09-26` combines the generations of five models, they are simply called
-> `organic-generations.tar.gz` and `organic-generations-dataset.tar.gz`; the
-> models of a release are listed in its news entry above.
+> Note: Releases before `03-09-26` name the two generation archives after the
+> models they come from, e.g. `organic-qwen3-next-80b-a3b-and-qwen35-27b.tar.gz`
+> for `21-04-26` and `organic-qwen3-next-80b-a3b.tar.gz` for `02-02-26`. Since
+> `03-09-26` combines the generations of several models, the archives are called
+> `organic-generations.tar.gz` and `organic-generations-dataset.tar.gz`, and the
+> news entry of each release lists its models.
 
 Download and extract these files into a subdirectory named `data/` to skip
 the corresponding steps in the pipeline below.
 
 ## Dataset Creation Statistics
+
+<details>
+<summary><code>18-12-26</code> release</summary>
+
+Combines the generations of seven models: Qwen3-Next 80B A3B (354,543 files),
+DeepSeek V4.1 Flash (350,919), Qwen3.5 397B (67,220), Qwen3.6 35B A3B (45,417),
+Qwen3.6 27B (21,127), Qwen3.8 Flash Next (14,308) and Qwen3.5 27B (5,771).
+Generations are named after the query log entry they belong to, so the numbers
+are the files that survived merging the runs.
+
+| Stage | Number |
+|-------|--------|
+| **Data Collection** |  |
+| &nbsp;&nbsp;&nbsp;&nbsp;Raw organic SPARQL logs | 3,530,955 |
+| &nbsp;&nbsp;&nbsp;&nbsp;After deduplication | 859,305 |
+| **SPARQL Fixing and Question Generation with GRASP** |  |
+| &nbsp;&nbsp;&nbsp;&nbsp;Processed samples | 852,814 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Skipped 6,491 non-sample files |  |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;GRASP request failed | 6,491 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;With questions (100.0%) | 852,534 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Without questions (0.0%) | 280 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Model API failure | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Model API timeout | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Model output failure | 101 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Cancelled via `CAN` | 59 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Model stuck in loop | 120 |
+| **Validation** |  |
+| &nbsp;&nbsp;&nbsp;&nbsp;Valid (92.3%) | 786,748 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Invalid (7.7%) | 65,786 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPARQL parsing failed | 1,100 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPARQL execution failed | 14,083 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Empty SPARQL result | 50,603 |
+| **Clustering** |  |
+| &nbsp;&nbsp;&nbsp;&nbsp;Clustered samples (valid) | 786,748 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Num. clusters | 411,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Max. cluster size | 334 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Avg. cluster size | 1.91 |
+| **KGQA Datasets** |  |
+| &nbsp;&nbsp;&nbsp;&nbsp;WDQL (one-per-cluster) | 411,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Train / Val / Test | 329,320 / 41,165 / 41,165 |
+| &nbsp;&nbsp;&nbsp;&nbsp;WDQL | 786,748 |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Train / Val / Test | 629,048 / 79,276 / 78,424 |
+
+</details>
 
 <details>
 <summary><code>03-09-26</code> release</summary>
@@ -264,15 +314,21 @@ python scripts/run_wikidata_query_logs.py \
 
 A release can combine the generations of multiple models. Since generations are
 named after the query log entry they belong to, merging the runs into a single
-directory is enough; on a collision the run copied last wins, so copy them in
-order of increasing quality:
+directory is enough. Give the runs in order of increasing quality; on a
+collision the later run wins, unless its file has no questions and the earlier
+one has:
 
 ```bash
-mkdir -p data/organic-generations
-for m in qwen36-35b-a3b qwen3-next-80b-a3b qwen35-27b qwen36-27b qwen35-397b; do
-  cp -a data/organic-$m/. data/organic-generations/
-done
+python merge_generations.py \
+  data/organic-qwen36-35b-a3b data/organic-qwen3-next-80b-a3b \
+  data/organic-qwen35-27b data/organic-qwen36-27b data/organic-qwen35-397b \
+  data/organic-deepseek-v41-flash data/organic-qwen38-flash-next \
+  data/organic-qwen38-flash-next-classes data/organic-deepseek-v41-flash-classes \
+  --output-dir data/organic-generations
 ```
+
+> Note: `03-09-26` and earlier releases were merged with `cp -a` in the same
+> order, so there the last run always won.
 
 ### 3. Generate dataset and embeddings
 
@@ -334,7 +390,7 @@ directory that contains the `<release>/organic-generations-dataset` folders:
 docker build -t wdql-visualize .
 docker run -d --name wdql-visualize --restart unless-stopped -p 8501:8501 \
   -v $(pwd)/data:/app/data:ro wdql-visualize
-# another release than the default 03-09-26:
+# another release than the default 18-12-26:
 #   docker run ... wdql-visualize -- --dataset-dir data/21-04-26/organic-qwen3-next-80b-a3b-and-qwen35-27b-dataset
 ```
 
